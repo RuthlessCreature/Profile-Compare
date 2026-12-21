@@ -1,0 +1,56 @@
+{
+  "schema": "cloud-fai-scout-qa-v1",
+  "registration": {
+    "samples": 50,
+    "mean_angle_error_deg": 0.049,
+    "max_angle_error_deg": 0.1164,
+    "mean_translation_error_mm": 0.0434,
+    "max_translation_error_mm": 0.1052
+  },
+  "systematic_detection": {
+    "ground_truth_zones": 3,
+    "candidates": 3,
+    "matched": 3,
+    "matches": [
+      {
+        "ground_truth": "SYS-A",
+        "label": "上侧局部凹陷",
+        "gt_occurrence": 28,
+        "candidate": "CAND-03",
+        "candidate_label": "上侧局部凹陷",
+        "candidate_occurrence": 26,
+        "center_error_mm": 0.254,
+        "support_error": -2
+      },
+      {
+        "ground_truth": "SYS-B",
+        "label": "左侧局部凸起",
+        "gt_occurrence": 27,
+        "candidate": "CAND-01",
+        "candidate_label": "左侧局部凸起",
+        "candidate_occurrence": 28,
+        "center_error_mm": 0.348,
+        "support_error": 1
+      },
+      {
+        "ground_truth": "SYS-C",
+        "label": "左下局部凹陷",
+        "gt_occurrence": 25,
+        "candidate": "CAND-02",
+        "candidate_label": "左下局部凹陷",
+        "candidate_occurrence": 27,
+        "center_error_mm": 0.224,
+        "support_error": 2
+      }
+    ]
+  },
+  "unique_detection": {
+    "ground_truth_unique_defects": 66,
+    "recalled_single_sample_detections": 31,
+    "recall": 0.47,
+    "note": "single-sample anomalies overlapping systematic zones are intentionally absorbed into the systematic candidate."
+  },
+  "candidate_count": 3,
+  "false_systematic_candidates": 0,
+  "pass": true
+}

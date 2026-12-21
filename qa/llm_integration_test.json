@@ -1,0 +1,20 @@
+{
+  "mock_strata": true,
+  "note": "Local mock Strata/OpenAI-compatible server on 127.0.0.1:18081; real Strata at 127.0.0.1:8081 was not running in this environment. App default config remains 8081; fallback local rules verified.",
+  "connection": {
+    "connected": true,
+    "status": "connected",
+    "detail": "Strata 服务可用",
+    "model": "qwen3.8-flash-next-iq2_xs"
+  },
+  "proposal": {
+    "ok": true,
+    "used_fallback": false,
+    "candidate_id": "CAND-01",
+    "title": "CAND-01 · Strata 建议：局部轮廓度新增候选",
+    "ai_mode": "strata",
+    "ai_status": "ok",
+    "tolerance_mm": 0.12,
+    "rationale": "该局部偏差在多数样本中重复出现，且距现有 FAI3 覆盖轮廓较远，现有测量项无法捕获；建议先以候选测量项形式提交工程评审。"
+  }
+}

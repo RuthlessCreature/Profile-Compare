@@ -1,0 +1,172 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Cloud FAI Scout · 点云候选测量项</title>
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">
+    <div class="brand-mark">CF</div>
+    <div>
+      <h1>Cloud FAI Scout</h1>
+      <p>点云偏差 → 候选测量项 · 独立 Mac App</p>
+    </div>
+  </div>
+  <div class="top-meta">
+    <span class="pill" id="dataset-pill">加载中…</span>
+    <span class="pill"><span class="dot" id="llm-dot"></span><span id="llm-pill">Strata</span></span>
+    <button class="btn" id="btn-import">导入数据</button>
+    <button class="btn" id="btn-settings">Strata 设置</button>
+    <button class="btn primary" id="btn-export">导出报告</button>
+  </div>
+</header>
+
+<main class="layout">
+  <aside class="col left">
+    <section class="card">
+      <h2>数据集 <span class="count" id="golden-count"></span></h2>
+      <div class="golden-card">
+        <div class="golden-thumb">◉</div>
+        <div class="golden-info">
+          <b>Golden sample</b>
+          <span id="golden-name">golden.ply</span>
+          <div class="meta" id="golden-meta">—</div>
+        </div>
+      </div>
+      <div class="sample-head"><span>待检 sample</span><span id="sample-count">—</span></div>
+      <input class="search" id="sample-search" placeholder="筛选样本 / sample01…">
+      <div class="sample-list" id="sample-list"></div>
+    </section>
+
+    <section class="card">
+      <h2>现有测量项 <span class="count">FAI3</span></h2>
+      <div class="fai-meta" id="fai-meta">加载中…</div>
+      <div id="fai-points"></div>
+      <div class="legend-line"><span class="swatch" style="background:#ef5b5b"></span>现有 FAI3 测量点 / 覆盖线</div>
+      <div class="hint" style="margin-top:8px">当前缺陷检测按 FAI3 覆盖半径判断。候选位于覆盖半径外，才进入“可能新增测量项”。</div>
+    </section>
+  </aside>
+
+  <section class="center">
+    <div class="viewer-shell" id="viewer-shell">
+      <div id="viewer"></div>
+      <div id="labels"></div>
+      <div class="viewer-toolbar">
+        <div class="tool-group">
+          <button class="tool-btn active" data-view="residual" id="btn-view-residual">偏差热图</button>
+          <button class="tool-btn" data-view="sample" id="btn-view-sample">仅样本</button>
+          <button class="tool-btn" data-view="golden" id="btn-view-golden">Golden</button>
+        </div>
+        <div class="tool-group">
+          <button class="tool-btn" id="btn-only-over">只看超阈值</button>
+          <button class="tool-btn" id="btn-golden-overlay">叠加 golden</button>
+        </div>
+        <div class="spacer"></div>
+        <div class="threshold-box">
+          <span>残差阈值</span>
+          <input type="range" id="threshold" min="0.04" max="0.30" step="0.01" value="0.12">
+          <b id="threshold-val">0.12</b>
+          <span>mm</span>
+        </div>
+        <div class="tool-group">
+          <button class="tool-btn subtle" id="btn-reset-view">重置视角</button>
+          <button class="tool-btn subtle" id="btn-top-view">俯视</button>
+        </div>
+      </div>
+      <div class="legend-strip"><span>0</span><span class="grad"></span><span>0.25+ mm</span></div>
+      <div class="viewer-hint">
+        <span>拖动旋转</span><span>滚轮缩放</span><span>右键拖动平移</span>
+        <span><i style="display:inline-block;width:7px;height:7px;border-radius:50%;background:#ef5b5b;margin-right:3px"></i>FAI3</span>
+        <span><i style="display:inline-block;width:7px;height:7px;border-radius:50%;background:#f5b94a;margin-right:3px"></i>候选</span>
+      </div>
+      <div class="viewer-badge" id="viewer-badge"></div>
+    </div>
+    <div class="metrics-row">
+      <div class="metric"><label>配准 RMSE</label><b id="m-rmse">—<small>mm</small></b></div>
+      <div class="metric"><label>样本最大残差</label><b id="m-max">—<small>mm</small></b></div>
+      <div class="metric"><label>超阈值点数</label><b id="m-over">—</b></div>
+      <div class="metric alert"><label>系统候选</label><b id="m-cands">—</b></div>
+    </div>
+  </section>
+
+  <aside class="col right">
+    <section class="card">
+      <h2>候选测量项 <span class="count" id="cand-count"></span></h2>
+      <div class="cand-list" id="candidate-list"></div>
+      <div class="hint" style="margin-top:8px">只提出“候选”，不会写入正式 FAI、MSOP 或控制计划。</div>
+    </section>
+    <section class="card" id="detail-card">
+      <h2>候选详情 <span class="count" id="detail-tag"></span></h2>
+      <div id="candidate-detail" class="detail-empty">选择左侧候选测量项查看证据与建议。</div>
+    </section>
+    <section class="card">
+      <h2>当前样本异常 <span class="count" id="anomaly-count"></span></h2>
+      <div id="sample-anomalies" class="hint">选择样本查看单件异常簇。</div>
+    </section>
+  </aside>
+</main>
+
+<footer class="footer">
+  <span><b>独立应用</b> · 与 TAOKAN 无代码依赖 · 输入数据在本地 <b>data/</b> 目录</span>
+  <span>候选测量项 ≠ 已批准 FAI · 需工程评审 · 当前数据为 CAD 派生 fake cloud</span>
+</footer>
+
+<div class="modal-backdrop" id="settings-modal">
+  <div class="modal">
+    <h3>Strata 大模型配置</h3>
+    <p class="sub">Cloud FAI Scout 通过 OpenAI-compatible 接口连接 Strata（默认本地 8081）；未连接时自动使用本地规则生成候选建议。</p>
+    <div class="status-line"><span class="dot" id="settings-dot"></span><span id="settings-status">检查连接…</span></div>
+    <div class="grid2">
+      <div class="field"><label>Base URL</label><input id="cfg-base" placeholder="http://127.0.0.1:8081"></div>
+      <div class="field"><label>Model</label><input id="cfg-model" placeholder="qwen3.8-flash-next-iq2_xs"></div>
+    </div>
+    <div class="grid2">
+      <div class="field"><label>Backend</label><select id="cfg-backend"><option value="strata-native">strata-native</option><option value="openai-compatible">openai-compatible</option></select></div>
+      <div class="field"><label>API Key（可留空）</label><input id="cfg-key" type="password" placeholder="未设置"></div>
+    </div>
+    <div class="field"><label>连接策略</label><label style="display:flex;align-items:center;gap:7px;font-size:11px;color:var(--muted)"><input type="checkbox" id="cfg-enabled" style="height:auto;width:auto"> 启用 Strata（关闭后仅使用本地规则）</label></div>
+    <div class="field"><span class="help">接口：/health、/v1/models、/v1/chat/completions。连接仅用于候选测量项“建议”生成；不会自动修改数据或批准 FAI。</span></div>
+    <div class="modal-actions">
+      <button class="btn" id="btn-test-llm">测试连接</button>
+      <button class="btn" id="btn-close-settings">取消</button>
+      <button class="btn primary" id="btn-save-settings">保存</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="import-modal">
+  <div class="modal">
+    <h3>导入数据</h3>
+    <p class="sub">可以替换 Golden、加入普通 sample、更新现有 FAI 测量方式和点位。导入后点击“重新分析”更新配准与候选。</p>
+    <div class="upload-box">
+      <b>Golden sample（PLY）</b>
+      <span>作为配准基准；建议与样本保持相同扫描拓扑/点数，否则使用 ICP 回退。</span>
+      <input type="file" id="file-golden" accept=".ply">
+      <button class="btn sm" id="btn-upload-golden">上传 Golden</button>
+    </div>
+    <div class="upload-box">
+      <b>普通 sample（可多选 PLY）</b>
+      <span>每个产品一个点云；加入 sample 列表，下一次分析会逐件配准到 golden。</span>
+      <input type="file" id="file-samples" accept=".ply" multiple>
+      <button class="btn sm" id="btn-upload-samples">上传 Samples</button>
+    </div>
+    <div class="upload-box">
+      <b>现有 FAI 测量项（JSON）</b>
+      <span>包含 feature / method / points（cad_x_mm、cad_y_mm）；覆盖范围用于判断“现有 FAI 是否覆盖”。</span>
+      <input type="file" id="file-fai" accept=".json">
+      <button class="btn sm" id="btn-upload-fai">上传 FAI</button>
+    </div>
+    <div class="modal-actions">
+      <button class="btn" id="btn-recompute">重新分析</button>
+      <button class="btn primary" id="btn-close-import">完成</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+<script type="module" src="/static/app.js"></script>
+</body>
+</html>

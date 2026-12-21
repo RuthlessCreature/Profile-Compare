@@ -1,0 +1,9 @@
+{
+  "name": "613-13599 FAI3 Cloud Sample Set",
+  "golden": "data/golden/golden.ply",
+  "existing_fai": "data/existing_fai/FAI3.json",
+  "sample_count": 50,
+  "coordinate_frame": "613-13599 CAD display frame (mm)",
+  "source": "CAD-derived fake development cloud, synthetic fixture poses and defects",
+  "created_for": "Cloud FAI Scout standalone demo"
+}

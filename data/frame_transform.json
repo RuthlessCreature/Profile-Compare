@@ -1,0 +1,14 @@
+{
+  "name": "D52 ALI_ABC family to CAD: X mirror, Y offset -64.5 mm",
+  "systems": [
+    "ALI_ABC",
+    "ALI_ABC_A"
+  ],
+  "x_sign": -1,
+  "y_sign": 1,
+  "x_offset_mm": 0,
+  "y_offset_mm": -64.5,
+  "z_mapping": null,
+  "z_mapping_note": "ALI_* source Z is preserved for same-level measurement grouping. No validated source-to-CAD Z transform is available; never copy source Z into CAD coordinates.",
+  "calibration_basis": "Empirically screened against named MSOP location definitions and the decoded CAD display mesh for this sample only. This is input data, not a transform rule for other projects."
+}

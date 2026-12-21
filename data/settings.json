@@ -1,0 +1,1 @@
+{"llm":{"enabled":true,"base_url":"http://127.0.0.1:8081","model":"qwen3.8-flash-next-iq2_xs","backend":"strata-native","api_key":"","temperature":0.15,"max_tokens":1200},"ui":{"default_view":"residual","residual_threshold_mm":0.12}}

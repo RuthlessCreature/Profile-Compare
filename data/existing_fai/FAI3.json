@@ -1,0 +1,89 @@
+{
+  "project_id": "28eebad942204360a696cdb7a84953a9",
+  "drawing_no": "613-13599",
+  "revision": "06",
+  "fai": 3,
+  "feature": "BL INNER PROFILE",
+  "method": "MEASURE AT POINTS Q29-Q33",
+  "gdt": "PROFILE | B | C",
+  "source": "MSOP PDF page 84, Location Definitions table",
+  "source_pdf": "/tmp/msop613.pdf",
+  "source_page": 84,
+  "program": "DOWN",
+  "measured_system": "ALI_ABC",
+  "dimension_system": "ALI_ABC",
+  "probe": "MASTER_P3_SHANK",
+  "coordinate_frame": "ALI_ABC",
+  "coordinate_unit": "mm",
+  "points": [
+    {
+      "point": "Q29",
+      "source_name": "IN_PNT_Q29",
+      "x_mm": -23.95,
+      "y_mm": 1.03,
+      "z_mm": 0.535,
+      "nx": 0.221,
+      "ny": 0.975,
+      "nz": 0.0,
+      "cad_x_mm": 23.95,
+      "cad_y_mm": -63.47
+    },
+    {
+      "point": "Q30",
+      "source_name": "IN_PNT_Q30",
+      "x_mm": -26.26,
+      "y_mm": 1.88,
+      "z_mm": 0.535,
+      "nx": 0.52,
+      "ny": 0.854,
+      "nz": 0.0,
+      "cad_x_mm": 26.26,
+      "cad_y_mm": -62.62
+    },
+    {
+      "point": "Q31",
+      "source_name": "IN_PNT_Q31",
+      "x_mm": -28.39,
+      "y_mm": 3.92,
+      "z_mm": 0.535,
+      "nx": 0.813,
+      "ny": 0.582,
+      "nz": 0.0,
+      "cad_x_mm": 28.39,
+      "cad_y_mm": -60.58
+    },
+    {
+      "point": "Q32",
+      "source_name": "IN_PNT_Q32",
+      "x_mm": -29.69,
+      "y_mm": 6.95,
+      "z_mm": 0.535,
+      "nx": 0.981,
+      "ny": 0.193,
+      "nz": 0.0,
+      "cad_x_mm": 29.69,
+      "cad_y_mm": -57.55
+    },
+    {
+      "point": "Q33",
+      "source_name": "IN_PNT_Q33",
+      "x_mm": -29.92,
+      "y_mm": 10.72,
+      "z_mm": 0.535,
+      "nx": 1.0,
+      "ny": 0.0,
+      "nz": 0.0,
+      "cad_x_mm": 29.92,
+      "cad_y_mm": -53.78
+    }
+  ],
+  "cad_frame": {
+    "name": "D52 ALI_ABC family to CAD: X mirror, Y offset -64.5 mm",
+    "x_sign": -1,
+    "y_sign": 1,
+    "x_offset_mm": 0,
+    "y_offset_mm": -64.5,
+    "z_mapping": null,
+    "z_mapping_note": "ALI_* source Z is preserved for same-level measurement grouping. No validated source-to-CAD Z transform is available; never copy source Z into CAD coordinates."
+  }
+}
