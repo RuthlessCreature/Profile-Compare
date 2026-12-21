@@ -45,7 +45,18 @@ GitHub 仓库：https://github.com/RuthlessCreature/Profile-Compare （应用名
 
     https://github.com/RuthlessCreature/Profile-Compare/releases/latest
 
-App 内置独立 Python 环境、数据、前端和分析代码，不依赖外部仓库。首次打开如提示“未验证的开发者”，右键 → 打开即可。
+App 内置独立 Python 环境、数据、前端和分析代码，不依赖外部仓库。
+
+首次打开（下载的 App 会被 macOS 隔离）：
+
+1. 解压后把 Cloud FAI Scout.app 拖到“应用程序”（或直接右键 → 打开）
+2. 若提示“未验证的开发者”：右键 App → 打开；或系统设置 → 隐私与安全性 → 仍要打开
+3. 若提示已损坏/无法验证，可在终端去掉隔离标记后打开：
+
+       xattr -dr com.apple.quarantine "/Applications/Cloud FAI Scout.app"
+       open "/Applications/Cloud FAI Scout.app"
+
+不建议在“下载”文件夹里直接双击刚解压的 App：macOS 会把隔离应用放到只读随机路径运行（App Translocation），内置 Python 扩展会加载失败。先拖到“应用程序”再打开最稳。
 
 ## 3. 分析流程
 
