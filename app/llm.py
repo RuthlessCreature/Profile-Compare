@@ -110,8 +110,8 @@ def propose_candidate(candidate, fai, cfg=None):
     )
     user = {
         'task': 'refine_candidate_measurement_item',
-        'project': '613-13599 FAI3 cloud review',
-        'golden': 'CAD-derived fake development cloud (not measured); existing FAI3 BL INNER PROFILE Q29-Q33',
+        'project': 'knob point-cloud review',
+        'golden': 'CAD-derived fake development cloud (not measured); existing reference feature REF-01 is a small arc on the knob top rim',
         'candidate': {
             'id': candidate.get('id'),
             'label': candidate.get('label'),
@@ -124,7 +124,7 @@ def propose_candidate(candidate, fai, cfg=None):
         },
         'required_json_schema': {
             'title': 'string, <=40 Chinese chars',
-            'rationale': 'string, 2-4 sentences, cite occurrence/amplitude/FAI gap',
+            'rationale': 'string, 2-4 sentences, cite occurrence/amplitude/reference gap',
             'suggested_control': {'type': 'string', 'tolerance_mm': 'number or null', 'measurement_method': 'string', 'sampling': 'string', 'note': 'string; mark needs engineering confirmation'},
             'suggested_msop': {'feature': 'string', 'measurement_type': 'string', 'datum': 'string', 'method': 'string', 'note': 'string; must say candidate only'},
             'risk': 'string',

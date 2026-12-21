@@ -56,7 +56,7 @@ def _markdown_report():
     lines.append(f'- 坐标系：{a.get("coordinate_frame")}')
     lines.append('- 声明：本报告是 AI/规则候选建议，不是已批准 FAI，不是可执行 MSOP，不是测量结果。')
     lines.append('')
-    lines.append('## 现有 FAI')
+    lines.append('## 现有参考')
     fai = a.get('existing_fai') or {}
     lines.append(f'- {fai.get("id")}：{fai.get("feature")}；{fai.get("method")}；覆盖半径 {fai.get("coverage_radius_mm")} mm')
     lines.append('')
@@ -72,7 +72,7 @@ def _markdown_report():
         lines.append(f'### {c["id"]} · {c["label"]}')
         lines.append(f'- 出现率：{st["occurrence"]}/{st["total_samples"]}（{st["support"]*100:.0f}%）；平均有符号残差 {st["mean_signed_residual_mm"]} mm；峰值 {st["max_abs_residual_mm"]} mm')
         lines.append(f'- 位置：CAD XY {c["geometry"]["center_cad_xy_mm"]}；z {c["geometry"]["z_range_cad_mm"]}')
-        lines.append(f'- 现有 FAI 覆盖：{cov["nearest_existing_fai"]} 最近距离 {cov["nearest_distance_mm"]} mm，covered={cov["covered"]}')
+        lines.append(f'- 现有参考 覆盖：{cov["nearest_existing_fai"]} 最近距离 {cov["nearest_distance_mm"]} mm，covered={cov["covered"]}')
         lines.append(f'- 建议管控：{ctrl["type"]}，参考 {ctrl["reference"]}，名义 {ctrl["nominal_mm"]} mm，建议公差 ±{ctrl["tolerance_mm"]} mm（{ctrl["note"]}）')
         lines.append(f'- 建议测量方法：{ctrl["measurement_method"]}')
         lines.append(f'- 建议 MSOP：{ms.get("proposed_id")} / {ms.get("feature")} / {ms.get("method")} / {ms.get("datum")}')
@@ -262,8 +262,8 @@ def create_app():
         for p in points:
             if not isinstance(p, dict) or 'cad_x_mm' not in p or 'cad_y_mm' not in p:
                 raise HTTPException(400, '每个 FAI 点需要 cad_x_mm / cad_y_mm')
-        (DATA / 'existing_fai' / 'FAI3.json').write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding='utf-8')
-        return {'ok': True, 'message': '现有 FAI 测量项已更新；请重新分析。'}
+        (DATA / 'existing_fai' / 'REF-01.json').write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding='utf-8')
+        return {'ok': True, 'message': '现有参考 测量项已更新；请重新分析。'}
 
     @app.get('/')
     def index():

@@ -1,9 +1,10 @@
 {
-  "name": "613-13599 FAI3 Cloud Sample Set",
+  "name": "Potentiometer Knob Synthetic Cloud Set",
   "golden": "data/golden/golden.ply",
-  "existing_fai": "data/existing_fai/FAI3.json",
-  "sample_count": 50,
-  "coordinate_frame": "613-13599 CAD display frame (mm)",
-  "source": "CAD-derived fake development cloud, synthetic fixture poses and defects",
+  "existing_fai": "data/existing_fai/REF-01.json",
+  "sample_count": 100,
+  "coordinate_frame": "knob CAD display frame (mm)",
+  "source": "synthetic point cloud sampled from a potentiometer knob STEP model; poses and defects are synthetic; development-only data",
+  "source_model": "data/source/knob.stp",
   "created_for": "Cloud FAI Scout standalone demo"
 }

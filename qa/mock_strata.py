@@ -32,7 +32,7 @@ class H(BaseHTTPRequestHandler):
         if 'CAND-03' in prompt: cid = 'CAND-03'
         content = json.dumps({
             'title': f'{cid} · Strata 建议：局部轮廓度新增候选',
-            'rationale': '该局部偏差在多数样本中重复出现，且距现有 FAI3 覆盖轮廓较远，现有测量项无法捕获；建议先以候选测量项形式提交工程评审。',
+            'rationale': '该局部偏差在多数样本中重复出现，且距现有 REF-01 覆盖轮廓较远，现有测量项无法捕获；建议先以候选测量项形式提交工程评审。',
             'suggested_control': {
                 'type': '局部轮廓度（相对 golden 表面）',
                 'tolerance_mm': 0.12,
@@ -43,7 +43,7 @@ class H(BaseHTTPRequestHandler):
             'suggested_msop': {
                 'feature': '局部轮廓度 / 高度差（golden 参考）',
                 'measurement_type': '5 点向量局部轮廓',
-                'datum': 'ALI_ABC（沿用 FAI3，需确认）',
+                'datum': 'CAD 基准（沿用 REF-01，需确认）',
                 'method': 'Measure 5 vector points; evaluate local profile deviation from golden',
                 'note': '仅候选 MSOP 建议，未批准，不写入正式 MSOP'
             },

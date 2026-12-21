@@ -27,9 +27,9 @@ for row in analysis['registration']['samples']:
 # match candidates to systematic ground truth
 matches = []
 for z in gt['zones']:
-    gc = np.array(z['center_xy'])
-    best = min(analysis['candidates'], key=lambda c: float(np.linalg.norm(np.array(c['geometry']['center_cad_xy_mm']) - gc)))
-    d = float(np.linalg.norm(np.array(best['geometry']['center_cad_xy_mm']) - gc))
+    gc = np.array(z['center_cad_mm'])
+    best = min(analysis['candidates'], key=lambda c: float(np.linalg.norm(np.array(c['geometry']['center_cad_mm']) - gc)))
+    d = float(np.linalg.norm(np.array(best['geometry']['center_cad_mm']) - gc))
     matches.append({'ground_truth': z['id'], 'label': z['label'], 'gt_occurrence': z['samples'],
                     'candidate': best['id'], 'candidate_label': best['label'],
                     'candidate_occurrence': best['statistics']['occurrence'],
@@ -43,8 +43,8 @@ for row in gt['samples']:
         if not d['id'].startswith('UNI'):
             continue
         unique_total += 1
-        c = np.array(d['center_xy'])
-        hit = any(np.linalg.norm(np.array(f['center_cad_xy_mm']) - c) < 1.8 for f in found if f['kind'] == 'single_sample')
+        c = np.array(d['center_cad_mm'])
+        hit = any(np.linalg.norm(np.array(f.get('center_cad_mm') or [f['center_cad_xy_mm'][0], 0.0, f['center_cad_xy_mm'][1]]) - c) < 1.8 for f in found if f['kind'] == 'single_sample')
         unique_hit += int(hit)
 
 reg_angles = np.array([r['angle_error_deg'] for r in reg_rows])

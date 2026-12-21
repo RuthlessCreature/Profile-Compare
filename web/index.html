@@ -42,11 +42,11 @@
     </section>
 
     <section class="card">
-      <h2>现有测量项 <span class="count">FAI3</span></h2>
+      <h2>现有参考测量 <span class="count">REF-01</span></h2>
       <div class="fai-meta" id="fai-meta">加载中…</div>
       <div id="fai-points"></div>
-      <div class="legend-line"><span class="swatch" style="background:#ef5b5b"></span>现有 FAI3 测量点 / 覆盖线</div>
-      <div class="hint" style="margin-top:8px">当前缺陷检测按 FAI3 覆盖半径判断。候选位于覆盖半径外，才进入“可能新增测量项”。</div>
+      <div class="legend-line"><span class="swatch" style="background:#ef5b5b"></span>现有 REF-01 参考点 / 覆盖线</div>
+      <div class="hint" style="margin-top:8px">当前缺陷检测按 REF-01 覆盖半径判断。候选位于覆盖半径外，才进入“可能新增测量项”。</div>
     </section>
   </aside>
 
@@ -79,7 +79,7 @@
       <div class="legend-strip"><span>0</span><span class="grad"></span><span>0.25+ mm</span></div>
       <div class="viewer-hint">
         <span>拖动旋转</span><span>滚轮缩放</span><span>右键拖动平移</span>
-        <span><i style="display:inline-block;width:7px;height:7px;border-radius:50%;background:#ef5b5b;margin-right:3px"></i>FAI3</span>
+        <span><i style="display:inline-block;width:7px;height:7px;border-radius:50%;background:#ef5b5b;margin-right:3px"></i>REF-01</span>
         <span><i style="display:inline-block;width:7px;height:7px;border-radius:50%;background:#f5b94a;margin-right:3px"></i>候选</span>
       </div>
       <div class="viewer-badge" id="viewer-badge"></div>
@@ -110,7 +110,7 @@
 </main>
 
 <footer class="footer">
-  <span><b>独立应用</b> · 与 TAOKAN 无代码依赖 · 输入数据在本地 <b>data/</b> 目录</span>
+  <span><b>独立应用</b> · 输入数据在本地 <b>data/</b> 目录</span>
   <span>候选测量项 ≠ 已批准 FAI · 需工程评审 · 当前数据为 CAD 派生 fake cloud</span>
 </footer>
 
@@ -140,7 +140,7 @@
 <div class="modal-backdrop" id="import-modal">
   <div class="modal">
     <h3>导入数据</h3>
-    <p class="sub">可以替换 Golden、加入普通 sample、更新现有 FAI 测量方式和点位。导入后点击“重新分析”更新配准与候选。</p>
+    <p class="sub">可以替换 Golden、加入普通 sample、更新现有参考测量方式和点位。导入后点击“重新分析”更新配准与候选。</p>
     <div class="upload-box">
       <b>Golden sample（PLY）</b>
       <span>作为配准基准；建议与样本保持相同扫描拓扑/点数，否则使用 ICP 回退。</span>
@@ -154,8 +154,8 @@
       <button class="btn sm" id="btn-upload-samples">上传 Samples</button>
     </div>
     <div class="upload-box">
-      <b>现有 FAI 测量项（JSON）</b>
-      <span>包含 feature / method / points（cad_x_mm、cad_y_mm）；覆盖范围用于判断“现有 FAI 是否覆盖”。</span>
+      <b>现有参考测量项（JSON）</b>
+      <span>包含 feature / method / points（cad_x_mm、cad_y_mm、cad_z_mm）；覆盖范围用于判断“现有参考测量是否覆盖”。</span>
       <input type="file" id="file-fai" accept=".json">
       <button class="btn sm" id="btn-upload-fai">上传 FAI</button>
     </div>

@@ -219,13 +219,13 @@ function addSphere(group, pos, color, radius, opacity=0.95) {
 function buildFaiMarkers() {
   clearGroup(faiGroup);
   const fai = state.data.analysis.existing_fai;
-  const pts = fai.points.map((p) => [p.cad_x_mm, p.cad_y_mm, p.cad_z_mm != null ? p.cad_z_mm : 2.2]);
-  const lineGeo = new THREE.BufferGeometry().setFromPoints(pts.map((p) => new THREE.Vector3(p[0], p[1], p[2] + 0.05)));
-  const lineMat = new THREE.LineBasicMaterial({ color: 0xef5b5b, transparent: true, opacity: 0.5 });
+  const pts = fai.points.map((p) => [p.cad_x_mm, p.cad_y_mm, p.cad_z_mm != null ? p.cad_z_mm : 0]);
+  const lineGeo = new THREE.BufferGeometry().setFromPoints(pts.map((p) => new THREE.Vector3(p[0], p[1], p[2])));
+  const lineMat = new THREE.LineBasicMaterial({ color: 0xef5b5b, transparent: true, opacity: 0.7 });
   faiGroup.add(new THREE.Line(lineGeo, lineMat));
   for (let i = 0; i < pts.length; i++) {
-    addSphere(faiGroup, [pts[i][0], pts[i][1], 2.6], 0xef5b5b, 0.17, 0.95);
-    addLabel('FAI3 ' + fai.points[i].point, [pts[i][0], pts[i][1], 2.95], 'fai');
+    addSphere(faiGroup, [pts[i][0], pts[i][1], pts[i][2]], 0xef5b5b, 0.17, 0.95);
+    addLabel((fai.id || 'REF-01') + ' ' + fai.points[i].point, [pts[i][0], pts[i][1], pts[i][2] + 0.3], 'fai');
   }
 }
 
@@ -234,9 +234,9 @@ function buildCandidateMarkers() {
   const cands = state.data.analysis.candidates;
   cands.forEach((c, i) => {
     const col = i === 0 ? 0xf5b94a : (i === 1 ? 0xa78bfa : 0x5eead4);
-    const center = c.geometry.center_cad_xy_mm;
-    addSphere(candidateGroup, [center[0], center[1], 2.7], col, 0.22, 0.92);
-    addLabel(c.id, [center[0], center[1], 3.05], 'candlab');
+    const center = c.geometry.center_cad_mm || [c.geometry.center_cad_xy_mm[0], 0, c.geometry.center_cad_xy_mm[1]];
+    addSphere(candidateGroup, [center[0], center[1], center[2]], col, 0.22, 0.92);
+    addLabel(c.id, [center[0], center[1], center[2] + 0.35], 'candlab');
   });
 }
 
@@ -265,9 +265,9 @@ function buildSampleAnomalies() {
   clearGroup(anomalyGroup);
   const s = state.currentSample; if (!s) return;
   for (const a of (s.anomalies || [])) {
-    const c = a.center_cad_xy_mm;
+    const c = a.center_cad_mm || [a.center_cad_xy_mm[0], 0, a.center_cad_xy_mm[1]];
     const col = a.kind === 'systematic' ? 0xf5b94a : 0x8fb4d6;
-    addSphere(anomalyGroup, [c[0], c[1], 2.35], col, a.kind === 'systematic' ? 0.20 : 0.12, 0.8);
+    addSphere(anomalyGroup, [c[0], c[1], c[2]], col, a.kind === 'systematic' ? 0.20 : 0.12, 0.8);
   }
 }
 
@@ -275,7 +275,7 @@ function buildSampleAnomalies() {
 function renderPills() {
   const d = state.data;
   const a = d.analysis;
-  $('dataset-pill').innerHTML = '<b>' + esc(d.dataset.name || '613-13599 FAI3') + '</b> · ' + (a.samples || []).length + ' samples';
+  $('dataset-pill').innerHTML = '<b>' + esc(d.dataset.name || 'knob-cloud-sample-set') + '</b> · ' + (a.samples || []).length + ' samples';
   $('golden-count').textContent = (a.golden.points || 0).toLocaleString() + ' pts';
   $('golden-name').textContent = 'golden.ply';
   $('golden-meta').textContent = 'CAD ' + fmt(a.golden.bbox_cad_mm.x[0], 1) + '…' + fmt(a.golden.bbox_cad_mm.x[1], 1) + ' / Y ' + fmt(a.golden.bbox_cad_mm.y[0], 1) + '…' + fmt(a.golden.bbox_cad_mm.y[1], 1);
@@ -322,7 +322,7 @@ function renderCandidates() {
     const active = state.selectedCandidate === c.id ? ' active' : '';
     return '<div class="cand' + active + '" data-cand="' + esc(c.id) + '" style="--c:' + candidateColor(i) + '">' +
       '<div class="cand-top"><span class="cand-id">' + esc(c.id) + '</span><span class="cand-title">' + esc(c.label) + '</span></div>' +
-      '<div class="cand-sub"><span>' + fmt(st.support*100, 0) + '% · ' + st.occurrence + '/' + st.total_samples + '</span><span>峰值 ' + fmt(st.max_abs_residual_mm, 2) + ' mm</span><span class="gap no">FAI3 未覆盖 ' + fmt(c.coverage.nearest_distance_mm, 1) + ' mm</span></div>' +
+      '<div class="cand-sub"><span>' + fmt(st.support*100, 0) + '% · ' + st.occurrence + '/' + st.total_samples + '</span><span>峰值 ' + fmt(st.max_abs_residual_mm, 2) + ' mm</span><span class="gap no">' + esc(c.coverage.nearest_existing_fai || 'REF-01') + ' 未覆盖 ' + fmt(c.coverage.nearest_distance_mm, 1) + ' mm</span></div>' +
       '<div class="support-bar"><i style="width:' + fmt(st.support*100, 0) + '%"></i></div></div>';
   }).join('');
 }
@@ -336,7 +336,7 @@ function renderCandidateDetail() {
   const ai = c.ai || {};
   const aiMode = ai.mode === 'strata' ? ('Strata · ' + esc(ai.model || '') + ' · ' + esc(ai.status || '')) : ('本地规则 · ' + esc(ai.status || ''));
   const aiWarn = ai.warning ? '<div style="color:var(--amber);margin-top:4px">' + esc(ai.warning) + '</div>' : '';
-  const ptsHtml = (ms.points || []).map((p) => '<tr><td>' + esc(p.point || 'P') + '</td><td>' + fmt(p.cad_x_mm,2) + '</td><td>' + fmt(p.cad_y_mm,2) + '</td><td>' + fmt(p.ali_abc_x_mm,2) + '</td><td>' + fmt(p.ali_abc_y_mm,2) + '</td></tr>').join('');
+  const ptsHtml = (ms.points || []).map((p) => '<tr><td>' + esc(p.point || 'P') + '</td><td>' + fmt(p.cad_x_mm,2) + '</td><td>' + fmt(p.cad_y_mm,2) + '</td><td>' + fmt(p.cad_z_mm,2) + '</td></tr>').join('');
   wrap.className = '';
   wrap.innerHTML = '<div class="detail-head"><h3>' + esc(c.title) + '</h3><span class="tag">候选 · 待评审</span></div>' +
     '<div class="control-box"><div class="control-main">' + esc(ctrl.type) + ' · 建议 ' + (ctrl.tolerance_mm != null ? '±' + fmt(ctrl.tolerance_mm, 2) + ' mm' : '待确认') + '</div><div class="control-sub">参考 <b>' + esc(ctrl.reference) + '</b>；' + esc(ctrl.measurement_method) + '；' + esc(ctrl.note) + '</div></div>' +
@@ -344,14 +344,14 @@ function renderCandidateDetail() {
       '<dt>出现率</dt><dd><b>' + fmt(st.support*100, 0) + '%</b> · ' + st.occurrence + ' / ' + st.total_samples + ' 件</dd>' +
       '<dt>有符号残差</dt><dd class="mono">' + fmt(st.mean_signed_residual_mm, 3) + ' mm（均值）</dd>' +
       '<dt>峰值残差</dt><dd class="mono">' + fmt(st.max_abs_residual_mm, 3) + ' mm</dd>' +
-      '<dt>CAD 位置</dt><dd class="mono">X ' + fmt(g.center_cad_xy_mm[0], 3) + ', Y ' + fmt(g.center_cad_xy_mm[1], 3) + '</dd>' +
+      '<dt>CAD 位置</dt><dd class="mono">X ' + fmt((g.center_cad_mm || [0,0,0])[0], 3) + ', Y ' + fmt((g.center_cad_mm || [0,0,0])[1], 3) + ', Z ' + fmt((g.center_cad_mm || [0,0,0])[2], 3) + '</dd>' +
       '<dt>区域点数</dt><dd class="mono">' + g.point_count + ' pts · 半径 ' + fmt(g.radius_mm, 2) + ' mm</dd>' +
-      '<dt>现有 FAI3</dt><dd>' + (cov.covered ? '已覆盖' : '<span style="color:var(--amber)">未覆盖</span>') + ' · 最近 ' + fmt(cov.nearest_distance_mm, 2) + ' mm / 覆盖半径 ' + fmt(cov.coverage_radius_mm, 1) + ' mm</dd>' +
+      '<dt>现有参考 ' + esc(cov.nearest_existing_fai || 'REF-01') + '</dt><dd>' + (cov.covered ? '已覆盖' : '<span style="color:var(--amber)">未覆盖</span>') + ' · 最近 ' + fmt(cov.nearest_distance_mm, 2) + ' mm / 覆盖半径 ' + fmt(cov.coverage_radius_mm, 1) + ' mm</dd>' +
     '</dl>' +
     '<div class="section-label">建议 MSOP（仅候选）</div>' +
     '<dl class="kv"><dt>Feature</dt><dd>' + esc(ms.feature) + '</dd><dt>测量类型</dt><dd>' + esc(ms.measurement_type) + '</dd><dt>Datum</dt><dd>' + esc(ms.datum) + '</dd><dt>方法</dt><dd>' + esc(ms.method) + '</dd></dl>' +
-    '<table class="points-table" style="margin-top:6px"><thead><tr><th>点</th><th>CAD X</th><th>CAD Y</th><th>ALI X</th><th>ALI Y</th></tr></thead><tbody>' + ptsHtml + '</tbody></table>' +
-    '<div class="hint" style="margin-top:5px">点位来自候选区域 golden 点；ALI_ABC XY 由校准反算，Z 无已验证映射；需工程确认。</div>' +
+    '<table class="points-table" style="margin-top:6px"><thead><tr><th>点</th><th>CAD X</th><th>CAD Y</th><th>CAD Z</th></tr></thead><tbody>' + ptsHtml + '</tbody></table>' +
+    '<div class="hint" style="margin-top:5px">点位来自候选区域 golden 点；坐标为 golden / CAD 显示坐标系；需工程确认。</div>' +
     '<div class="section-label">AI 建议</div>' +
     '<div class="ai-box"><b class="' + (ai.mode === 'strata' ? 'ai-ok' : 'ai-warn') + '">' + aiMode + '</b><br>' + esc(c.rationale || '') + aiWarn + '</div>' +
     '<div class="btn-row"><button class="btn primary sm" data-action="llm" data-cand="' + esc(c.id) + '">让 Strata 生成建议</button><button class="btn sm" data-action="show-occurrence" data-cand="' + esc(c.id) + '">看首个出现样本</button><button class="btn sm" data-action="open-sample" data-sample="' + esc((st.occurrence_samples || [])[0] || '') + '">出现样本 ' + (st.occurrence || 0) + ' 件</button></div>';
@@ -363,7 +363,7 @@ function renderSampleAnomalies() {
   $('anomaly-count').textContent = s ? ((s.anomalies || []).length + ' 簇') : '';
   const rows = s ? (s.anomalies || []) : [];
   if (!rows.length) { $('sample-anomalies').innerHTML = '该样本没有超过单件阈值的异常簇。'; return; }
-  $('sample-anomalies').innerHTML = rows.map((a, i) => '<div class="anomaly-row"><span><b>' + esc((a.candidate_id || '单件') + ' · ' + fmt(a.max_abs_residual_mm, 2) + ' mm') + '</b> <span class="tag ' + (a.kind === 'systematic' ? 'sys' : 'single') + '">' + (a.kind === 'systematic' ? '系统候选' : '单件') + '</span></span><span>' + fmt(a.center_cad_xy_mm[0],1) + ', ' + fmt(a.center_cad_xy_mm[1],1) + '</span></div>').join('');
+  $('sample-anomalies').innerHTML = rows.map((a, i) => '<div class="anomaly-row"><span><b>' + esc((a.candidate_id || '单件') + ' · ' + fmt(a.max_abs_residual_mm, 2) + ' mm') + '</b> <span class="tag ' + (a.kind === 'systematic' ? 'sys' : 'single') + '">' + (a.kind === 'systematic' ? '系统候选' : '单件') + '</span></span><span>' + fmt((a.center_cad_mm||[0,0,0])[0],1) + ', ' + fmt((a.center_cad_mm||[0,0,0])[1],1) + ', ' + fmt((a.center_cad_mm||[0,0,0])[2],1) + '</span></div>').join('');
 }
 
 function renderMetrics() {
@@ -401,7 +401,7 @@ function setViewMode(mode) {
   state.viewMode = mode;
   document.querySelectorAll('[data-view]').forEach((b) => b.classList.toggle('active', b.dataset.view === mode));
   buildSamplePoints(); setGoldenOverlay();
-  if (mode === 'golden') toast('当前仅显示 golden sample；候选 / FAI3 仍以标记叠加');
+  if (mode === 'golden') toast('当前仅显示 golden sample；候选 / REF-01 仍以标记叠加');
 }
 
 function toggleOver() {

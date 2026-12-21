@@ -1,0 +1,57 @@
+{
+  "id": "REF-01",
+  "feature": "TOP RIM PROFILE (reference)",
+  "method": "5-point arc on top rim",
+  "gdt": "PROFILE",
+  "source": "synthetic reference feature on the knob CAD mesh (development sample)",
+  "program": "VIEW",
+  "coordinate_frame": "CAD display frame",
+  "coordinate_unit": "mm",
+  "points": [
+    {
+      "point": "R1",
+      "cad_x_mm": 5.958,
+      "cad_y_mm": 5.7,
+      "cad_z_mm": -2.6986,
+      "nx": 0.0,
+      "ny": 1.0,
+      "nz": 0.0
+    },
+    {
+      "point": "R2",
+      "cad_x_mm": 6.2086,
+      "cad_y_mm": 5.6182,
+      "cad_z_mm": -1.5218,
+      "nx": 0.9722,
+      "ny": -0.0,
+      "nz": -0.2341
+    },
+    {
+      "point": "R3",
+      "cad_x_mm": 6.7881,
+      "cad_y_mm": 5.6528,
+      "cad_z_mm": -0.1589,
+      "nx": 0.707,
+      "ny": 0.7067,
+      "nz": -0.0283
+    },
+    {
+      "point": "R4",
+      "cad_x_mm": 6.4195,
+      "cad_y_mm": 5.7,
+      "cad_z_mm": 1.3919,
+      "nx": 0.0,
+      "ny": 1.0,
+      "nz": 0.0
+    },
+    {
+      "point": "R5",
+      "cad_x_mm": 5.9713,
+      "cad_y_mm": 5.7,
+      "cad_z_mm": 2.6738,
+      "nx": 0.0,
+      "ny": 1.0,
+      "nz": 0.0
+    }
+  ]
+}

@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
 """Cloud FAI Scout analysis: register samples to golden, compute local residuals,
-detect systematic FAI3-uncovered defect zones and propose candidate measurement items.
+detect systematic defect zones not covered by the existing reference feature,
+and propose candidate measurement items.
 
-No TAOKAN imports. Inputs: data/golden/golden.ply, data/samples/*.ply,
-data/existing_fai/FAI3.json, data/frame_transform.json.
+Inputs: data/golden/golden.ply, data/samples/*.ply,
+data/existing_fai/REF-01.json, data/frame_transform.json.
 """
 from __future__ import annotations
 import json, math, time
@@ -17,7 +18,7 @@ from scipy.sparse.csgraph import connected_components
 BASE = Path(__file__).resolve().parent.parent
 GOLDEN = BASE / 'data' / 'golden' / 'golden.ply'
 SAMPLES = BASE / 'data' / 'samples'
-FAI_PATH = BASE / 'data' / 'existing_fai' / 'FAI3.json'
+EXISTING_PATH = BASE / 'data' / 'existing_fai' / 'REF-01.json'
 FRAME_PATH = BASE / 'data' / 'frame_transform.json'
 ANALYSIS_DIR = BASE / 'data' / 'analysis'
 
@@ -51,13 +52,15 @@ def estimate_normals(points, k=24):
     tree = cKDTree(points)
     _, idx = tree.query(points, k=k)
     normals = np.zeros_like(points)
+    centroid = points.mean(axis=0)
     for i in range(len(points)):
         nb = points[idx[i]]
         cov = np.cov((nb - nb.mean(axis=0)).T)
         _, vecs = np.linalg.eigh(cov)
         n = vecs[:, 0]
         n = n / max(np.linalg.norm(n), 1e-12)
-        if n[2] < 0:
+        # orient outward from the cloud centroid (closed knob surface)
+        if np.dot(n, nb.mean(axis=0) - centroid) < 0:
             n = -n
         normals[i] = n
     return normals
@@ -167,35 +170,35 @@ def _pick_five_points(golden, idx):
     """Pick center + 4 spread points for a proposed 5-point MSOP item."""
     if len(idx) == 0:
         return []
-    center = golden[idx, :2].mean(0)
-    chosen = [int(idx[np.argmin(np.linalg.norm(golden[idx, :2] - center, axis=1))])]
+    center = golden[idx].mean(0)
+    chosen = [int(idx[np.argmin(np.linalg.norm(golden[idx] - center, axis=1))])]
     remaining = [int(i) for i in idx if int(i) != chosen[0]]
     while remaining and len(chosen) < 5:
-        best = max(remaining, key=lambda i: min(np.linalg.norm(golden[i, :2] - golden[j, :2]) for j in chosen))
+        best = max(remaining, key=lambda i: min(np.linalg.norm(golden[i] - golden[j]) for j in chosen))
         chosen.append(best); remaining.remove(best)
     return chosen
 
 
-def build_candidate(cid, idx, res, golden, normals, fai_pts, frame, gold_meta, occurrence_samples=None):
+def build_candidate(cid, idx, res, golden, normals, existing_pts, frame, gold_meta, occurrence_samples=None):
     idx = np.asarray(idx)
-    center = golden[idx, :2].mean(0)
+    center = golden[idx].mean(0)
     signed = res[:, idx].mean(0)
     peak = np.abs(res[:, idx]).max(1)
     occurrence = int((peak > OCCURRENCE_THRESHOLD_MM).sum())
     support = occurrence / res.shape[0]
     mean_signed = float(res[:, idx].mean())
     max_abs = float(np.abs(res[:, idx]).max())
-    fai_gap = float(_segment_distance(center[None, :], fai_pts)[0])
-    # region label from CAD XY position and sign
-    x, y = float(center[0]), float(center[1])
-    if y > -55.0:
+    fai_gap = float(_segment_distance(center[None, :], existing_pts)[0])
+    existing_id = str((gold_meta or {}).get('id') or 'REF-01')
+    y = float(center[1])
+    if y > 3.5:
+        region = '顶部'
+    elif y > -0.5:
         region = '上侧'
-    elif y < -58.5:
-        region = '左下' if x < 25.0 else '右下'
-    elif x < 24.5:
-        region = '左侧'
-    else:
+    elif y > -5.0:
         region = '中部'
+    else:
+        region = '下侧'
     kind = '凸起' if mean_signed > 0 else '凹陷'
     label = f'{region}局部{kind}'
     kind_key = 'bump' if mean_signed > 0 else 'dent'
@@ -206,19 +209,19 @@ def build_candidate(cid, idx, res, golden, normals, fai_pts, frame, gold_meta, o
         pts.append({
             'point': f'P{pi+1}',
             'cad_x_mm': round(float(c[0]), 4), 'cad_y_mm': round(float(c[1]), 4), 'cad_z_mm': round(float(c[2]), 4),
-            'ali_abc_x_mm': round(-float(c[0]), 4), 'ali_abc_y_mm': round(float(c[1]) + 64.5, 4),
-            'ali_abc_z_mm': None,
         })
     tolerance = 0.10
     candidate = {
         'id': cid,
-        'title': f'FAI3 未覆盖 · {label}',
+        'title': f'{existing_id} 未覆盖 · {label}',
         'label': label,
         'kind': kind_key,
         'geometry': {
-            'center_cad_xy_mm': [round(x, 3), round(y, 3)],
+            'center_cad_mm': [round(float(v), 3) for v in center],
+            'center_cad_xy_mm': [round(float(center[0]), 3), round(float(center[2]), 3)],
             'point_count': int(len(idx)),
-            'radius_mm': round(float(np.max(np.linalg.norm(golden[idx, :2] - center, axis=1))), 3),
+            'radius_mm': round(float(np.max(np.linalg.norm(golden[idx] - center, axis=1))), 3),
+            'y_range_cad_mm': [round(float(golden[idx, 1].min()), 3), round(float(golden[idx, 1].max()), 3)],
             'z_range_cad_mm': [round(float(golden[idx, 2].min()), 3), round(float(golden[idx, 2].max()), 3)],
         },
         'statistics': {
@@ -229,10 +232,10 @@ def build_candidate(cid, idx, res, golden, normals, fai_pts, frame, gold_meta, o
             'detection_threshold_mm': OCCURRENCE_THRESHOLD_MM,
         },
         'coverage': {
-            'nearest_existing_fai': 'FAI3', 'nearest_distance_mm': round(fai_gap, 3),
+            'nearest_existing_fai': existing_id, 'nearest_distance_mm': round(fai_gap, 3),
             'coverage_radius_mm': FAI_COVERAGE_RADIUS_MM,
             'covered': bool(fai_gap <= FAI_COVERAGE_RADIUS_MM),
-            'note': 'FAI3 是 BL INNER PROFILE，仅在 Q29-Q33 轮廓附近；本候选位于其覆盖半径外。',
+            'note': f'{existing_id} 是旋钮顶面参考轮廓（示例基准）；本候选位于其覆盖半径外。',
         },
         'suggested_control': {
             'type': '局部轮廓度 / 局部高度差',
@@ -249,15 +252,15 @@ def build_candidate(cid, idx, res, golden, normals, fai_pts, frame, gold_meta, o
             'proposed_id': cid,
             'feature': f'{region}局部{kind}（相对 golden）',
             'measurement_type': '5 点向量局部轮廓 / 高度',
-            'datum': 'ALI_ABC（沿用 FAI3 测量基准，待确认）',
-            'program': 'DOWN',
+            'datum': 'CAD 基准（待确认）',
+            'program': 'VIEW',
             'method': 'Measure 5 vector points; local profile / height check',
             'points': pts,
             'frame_transform': frame.get('name'),
             'z_mapping_note': frame.get('z_mapping_note'),
-            'note': '仅候选 MSOP 建议；点位为 CAD 坐标及 ALI_ABC XY 反算，Z 无已验证映射。',
+            'note': '仅候选 MSOP 建议；点位为 CAD 坐标，Z 为 CAD 值。',
         },
-        'rationale': f'在 {occurrence}/{res.shape[0]} 个 sample 中检测到相同位置的局部{kind}（峰值约 {max_abs:.2f} mm）；该位置距现有 FAI3 {fai_gap:.2f} mm，已超出 FAI3 覆盖半径，现有测量项无法覆盖。',
+        'rationale': f'在 {occurrence}/{res.shape[0]} 个 sample 中检测到相同位置的局部{kind}（峰值约 {max_abs:.2f} mm）；该位置距现有 {existing_id} {fai_gap:.2f} mm，已超出其覆盖半径，现有测量项无法覆盖。',
         'evidence': {
             'region_point_indices': [int(v) for v in idx[:1000]],
             'representative_points': pts,
@@ -272,9 +275,9 @@ def analyze(base: Path = BASE, make_cache: bool = True, llm_config: dict | None 
     golden_data = read_ply(base / 'data' / 'golden' / 'golden.ply')
     golden = golden_data[:, :3].astype(np.float64)
     colors = golden_data[:, 3:6].astype(np.int32) if golden_data.shape[1] >= 6 else np.full((len(golden), 3), 180)
-    fai = json.loads((base / 'data' / 'existing_fai' / 'FAI3.json').read_text(encoding='utf-8'))
+    fai = json.loads((base / 'data' / 'existing_fai' / 'REF-01.json').read_text(encoding='utf-8'))
     frame = json.loads((base / 'data' / 'frame_transform.json').read_text(encoding='utf-8'))
-    fai_pts = np.array([[p['cad_x_mm'], p['cad_y_mm']] for p in fai['points']], dtype=float)
+    fai_pts = np.array([[p['cad_x_mm'], p['cad_y_mm'], p['cad_z_mm']] for p in fai['points']], dtype=float)
     index = json.loads((base / 'data' / 'samples' / 'index.json').read_text(encoding='utf-8'))
     ids = index.get('samples') or []
     normals = estimate_normals(golden)
@@ -287,7 +290,9 @@ def analyze(base: Path = BASE, make_cache: bool = True, llm_config: dict | None 
         R, t, inliers = register_sample(golden, sample, rng)
         registered = (R @ sample.T).T + t
         signed = ((registered - golden) * normals).sum(1)
-        local, coef = fit_residual_plane(golden, signed)
+        # Synthetic knob scans are registered in 3D; keep signed normal residuals
+        # directly (a planar detrend in XY would absorb genuine local defects).
+        local = signed
         residual_rows.append(local.astype(np.float32))
         registrations.append({
             'sample': sid, 'method': 'correspondence-RANSAC+inlier-rigid' if len(sample) == len(golden) else 'ICP-fallback',
@@ -312,19 +317,19 @@ def analyze(base: Path = BASE, make_cache: bool = True, llm_config: dict | None 
     for n, i in enumerate(order, 1):
         if len(comp_occ[i]) < 1:
             continue
-        c = build_candidate(f'CAND-{n:02d}', components[i], res, golden, normals, fai_pts, frame, {'fai': fai}, [ids[j] for j in sorted(comp_occ[i])])
+        c = build_candidate(f'CAND-{n:02d}', components[i], res, golden, normals, fai_pts, frame, {'fai': fai, 'id': fai.get('id', 'REF-01')}, [ids[j] for j in sorted(comp_occ[i])])
         c['evidence']['region_point_indices'] = [int(v) for v in components[i]]
         candidates.append(c)
     # per-sample anomaly clusters (systematic + single-sample)
     per_sample = {}
-    cand_centers = np.array([c['geometry']['center_cad_xy_mm'] for c in candidates]) if candidates else np.zeros((0, 2))
+    cand_centers = np.array([c['geometry']['center_cad_mm'] for c in candidates]) if candidates else np.zeros((0, 3))
     for si, sid in enumerate(ids):
         idx = np.where(np.abs(res[si]) > SINGLE_SAMPLE_THRESHOLD_MM)[0]
         clusters = []
         for comp in _component_centers(idx, golden, 1.1):
             if len(comp) < MIN_SINGLE_POINTS:
                 continue
-            center = golden[comp, :2].mean(0)
+            center = golden[comp].mean(0)
             cid = None
             if len(cand_centers):
                 d = np.linalg.norm(cand_centers - center, axis=1)
@@ -332,7 +337,8 @@ def analyze(base: Path = BASE, make_cache: bool = True, llm_config: dict | None 
                 if d[j] <= 1.5 and si in comp_occ[order[j]]:
                     cid = candidates[j]['id']
             clusters.append({
-                'center_cad_xy_mm': [round(float(center[0]), 3), round(float(center[1]), 3)],
+                'center_cad_mm': [round(float(v), 3) for v in center],
+                'center_cad_xy_mm': [round(float(center[0]), 3), round(float(center[2]), 3)],
                 'point_count': int(len(comp)),
                 'max_abs_residual_mm': round(float(np.abs(res[si, comp]).max()), 3),
                 'mean_signed_residual_mm': round(float(res[si, comp].mean()), 3),
@@ -346,7 +352,7 @@ def analyze(base: Path = BASE, make_cache: bool = True, llm_config: dict | None 
         'dataset': index.get('dataset'),
         'coordinate_frame': index.get('coordinate_frame'),
         'golden': {'points': int(len(golden)), 'file': 'data/golden/golden.ply', 'bbox_cad_mm': {'x': [round(float(golden[:,0].min()),3), round(float(golden[:,0].max()),3)], 'y': [round(float(golden[:,1].min()),3), round(float(golden[:,1].max()),3)], 'z': [round(float(golden[:,2].min()),3), round(float(golden[:,2].max()),3)]}},
-        'existing_fai': {'id': 'FAI3', 'feature': fai.get('feature'), 'method': fai.get('method'), 'points': fai['points'], 'coverage_radius_mm': FAI_COVERAGE_RADIUS_MM, 'frame_transform': frame},
+        'existing_fai': {'id': fai.get('id', 'REF-01'), 'feature': fai.get('feature'), 'method': fai.get('method'), 'points': fai['points'], 'coverage_radius_mm': FAI_COVERAGE_RADIUS_MM, 'frame_transform': frame},
         'samples': [{'id': sid, 'file': f'data/samples/{sid}.ply'} for sid in ids],
         'registration': {'method': 'correspondence-RANSAC+inlier-rigid', 'params': {'ransac_inlier_mm': 0.02, 'min_spread_mm': 4.0}, 'summary': {'mean_rmse_mm': round(float(np.mean([r['rmse_mm'] for r in registrations])), 4), 'mean_inliers': int(np.mean([r['inliers'] for r in registrations]))}, 'samples': registrations},
         'detection': {
