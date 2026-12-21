@@ -46,7 +46,10 @@
 
 ### 2.2 预编译 Mac App
 
-Cloud-FAI-Scout-macOS.zip（约 327MB）不放进 git 仓库；见 GitHub Releases（如已发布）。
+预编译 Mac App 不放进 git 仓库，已发布到 GitHub Releases：
+
+    https://github.com/RuthlessCreature/Profile-Compare/releases/tag/v1.0.0
+    https://github.com/RuthlessCreature/Profile-Compare/releases/download/v1.0.0/Cloud-FAI-Scout-macOS.zip
 
 App 内置独立 Python 环境、数据、前端和分析代码，不依赖 TAOKAN 目录。首次打开如提示“未验证的开发者”，右键 → 打开即可。
 
