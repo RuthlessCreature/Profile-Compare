@@ -14,6 +14,11 @@ a{color:var(--accent);text-decoration:none}
 
 .topbar{height:64px;display:flex;align-items:center;justify-content:space-between;padding:0 18px;border-bottom:1px solid rgba(255,255,255,.06);background:rgba(9,13,18,.82);backdrop-filter:blur(18px);position:relative;z-index:5}
 .brand{display:flex;align-items:center;gap:12px;min-width:270px}
+
+.vg-logo{height:36px;width:auto;display:block;filter:drop-shadow(0 0 16px rgba(33,167,211,.28));flex:none}
+.brand-sep{width:1px;height:30px;background:rgba(255,255,255,.14);flex:none}
+.brand-copy{min-width:0}
+.brand{min-width:320px}
 .brand-mark{width:36px;height:36px;border-radius:10px;background:linear-gradient(135deg,#1d4b52,#0e2d34);border:1px solid rgba(45,212,191,.35);display:grid;place-items:center;color:var(--accent-2);font-weight:700;font-size:12px;letter-spacing:.5px;box-shadow:0 0 24px rgba(45,212,191,.12)}
 .brand h1{font-size:15px;margin:0;letter-spacing:.2px;font-weight:650}
 .brand p{margin:2px 0 0;color:var(--muted);font-size:10.5px;letter-spacing:.2px}

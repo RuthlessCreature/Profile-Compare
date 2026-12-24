@@ -1,3 +1,14 @@
+## 0. 三窗口版（2026-12-24）
+
+- 界面左上角显式展示 **V-GENERATION** 品牌 logo；三个窗口共用同一视觉系统。
+- 打开 Cloud FAI Scout.app 会同时弹出三个原生 Mac 窗口（3 屏时左→右各占一屏：**Cloud FAI Scout / i追溯 / 缺陷分析**；少于 3 屏时自动错位叠放）：
+  1. **Cloud FAI Scout · 点云候选测量项**：原有的点云 / 残差 / 候选测量项工作台；
+  2. **i追溯 · 缺陷追溯**：/trace，单样本异常 → 异常簇 → 候选 → FAI 覆盖判断 → 新增测量项的证据链；含可旋转点云、候选命中带、样本切换；
+  3. **缺陷分析 · 缺陷分析**：/analyze，支持度 / 异常簇构成 / 残差分布 / 空间分布 / 命中矩阵 / 配准质量 / 分析结论。
+- 技术实现：launcher 启动本地 API，再拉起 3 个单窗口辅助进程（每个窗口原生定位到对应屏幕，避免 macOS 多窗口竞态）；--browser 可退回三个浏览器标签页。
+- 截图：deliverables/screenshots/01_scout.png、02_trace.png、03_analyze.png；分发包：deliverables/Cloud-FAI-Scout-macOS.zip。
+- 本次交付/下载的 App 内置 613-13599 FAI3 Cloud Sample Set（50 samples / 3 候选 / 90 异常簇）；源码目录 data/ 仍是 knob 100 samples 开发集；新页面全部按 /api/state 数据驱动。
+
 # Cloud FAI Scout
 
 > 点云比较 / 局部偏差候选测量项 App：把 golden sample 与多件点云配准，找出重复出现的局部偏差，并给出候选测量项、建议管控尺寸和建议 MSOP，供工程师评审。

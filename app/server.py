@@ -265,6 +265,14 @@ def create_app():
         (DATA / 'existing_fai' / 'REF-01.json').write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding='utf-8')
         return {'ok': True, 'message': '现有参考 测量项已更新；请重新分析。'}
 
+    @app.get('/trace')
+    def trace_page():
+        return FileResponse(WEB / 'trace.html')
+
+    @app.get('/analyze')
+    def analyze_page():
+        return FileResponse(WEB / 'analyze.html')
+
     @app.get('/')
     def index():
         return FileResponse(WEB / 'index.html')

@@ -1,0 +1,204 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>缺陷分析 · Cloud FAI Scout</title>
+<link rel="icon" href="/static/logo.svg">
+<link rel="stylesheet" href="/static/insight.css">
+<style>
+body.an main{display:flex;flex-direction:column;gap:10px;padding:11px 14px 13px}
+.kpis{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:9px;flex:none}
+.kpi{position:relative;border:1px solid var(--line);background:linear-gradient(180deg,rgba(15,23,36,.9),rgba(8,13,22,.88));border-radius:14px;padding:9px 12px 10px;overflow:hidden;box-shadow:0 14px 36px rgba(0,0,0,.3)}
+.kpi::after{content:"";position:absolute;right:-26px;top:-34px;width:96px;height:96px;border-radius:50%;background:radial-gradient(circle,rgba(45,226,230,.16),transparent 68%);pointer-events:none}
+.kpi .kl{font-family:var(--mono);font-size:8.5px;letter-spacing:1px;color:var(--dim);text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.kpi .kv2{font-family:var(--mono);font-size:23px;font-weight:660;letter-spacing:-.7px;line-height:1.05;margin:4px 0 2px;white-space:nowrap}
+.kpi .kv2 small{font-size:11px;font-weight:500;color:var(--muted);letter-spacing:0}
+.kpi .ks{font-size:9.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.kpi .ks b{color:var(--text);font-weight:600}
+.kpi.amber .kv2{color:var(--amber)} .kpi.violet .kv2{color:var(--violet)} .kpi.cyan .kv2{color:var(--cyan)} .kpi.green .kv2{color:var(--green)}
+.an-grid{flex:1;min-height:0;display:grid;grid-template-columns:330px minmax(0,1fr) 350px;gap:11px;overflow:hidden}
+.col{min-width:0;min-height:0;overflow-y:auto;display:flex;flex-direction:column;gap:11px;padding-right:2px}
+.panel{padding:12px 14px}
+.rings{display:flex;gap:9px;justify-content:space-between;margin-top:4px}
+.rcard{flex:1;min-width:0;border:1px solid var(--line);border-radius:12px;padding:8px 6px 9px;text-align:center;background:rgba(255,255,255,.018);cursor:pointer;transition:.2s;position:relative}
+.rcard:hover{border-color:var(--line2);background:rgba(255,255,255,.035)}
+.rcard.active{border-color:rgba(45,226,230,.45);background:linear-gradient(180deg,rgba(45,226,230,.08),rgba(45,226,230,.015));box-shadow:0 0 24px rgba(45,226,230,.08)}
+.rcard.c2.active{border-color:rgba(255,180,84,.5);background:linear-gradient(180deg,rgba(255,180,84,.09),rgba(255,180,84,.015))}
+.rcard.c3.active{border-color:rgba(167,139,250,.5);background:linear-gradient(180deg,rgba(167,139,250,.09),rgba(167,139,250,.015))}
+.mini-ring{width:62px;height:62px;border-radius:50%;margin:0 auto 5px;position:relative;display:grid;place-items:center;background:conic-gradient(var(--cyan) 0%,rgba(255,255,255,.07) 0)}
+.mini-ring::before{content:"";position:absolute;inset:6px;border-radius:50%;background:#0a111b}
+.mini-ring b{position:relative;z-index:1;font-family:var(--mono);font-size:15px;font-weight:650}
+.rcard.c1 .mini-ring{box-shadow:0 0 20px rgba(45,226,230,.16)} .rcard.c2 .mini-ring{box-shadow:0 0 20px rgba(255,180,84,.14)} .rcard.c3 .mini-ring{box-shadow:0 0 20px rgba(167,139,250,.14)}
+.rcard .rn{font-size:10.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rcard .rs{font-family:var(--mono);font-size:8.5px;color:var(--muted);margin-top:3px}
+.rcard .rk{position:absolute;left:7px;top:6px;font-family:var(--mono);font-size:7.5px;color:var(--dim);letter-spacing:.5px}
+.mix{display:flex;align-items:center;gap:16px;margin-top:6px}
+.donut{width:112px;height:112px;border-radius:50%;position:relative;flex:none;display:grid;place-items:center;background:conic-gradient(var(--cyan) 0%,rgba(255,255,255,.07) 0);box-shadow:0 0 32px rgba(45,226,230,.1)}
+.donut::before{content:"";position:absolute;inset:13px;border-radius:50%;background:#0a111b;box-shadow:inset 0 0 18px rgba(0,0,0,.6)}
+.donut-c{position:relative;z-index:1;text-align:center;line-height:1}
+.donut-c b{font-family:var(--mono);font-size:25px;font-weight:660}
+.donut-c small{display:block;font-family:var(--mono);font-size:7px;letter-spacing:1.2px;color:var(--dim);margin-top:4px}
+.legend{flex:1;min-width:0}
+.lg-row{display:flex;align-items:center;gap:7px;font-size:10.5px;padding:4px 0;border-bottom:1px dashed rgba(130,180,230,.1)}
+.lg-row:last-child{border-bottom:0}
+.lg-row i{width:8px;height:8px;border-radius:2px;flex:none}
+.lg-row span{flex:1;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lg-row b{font-family:var(--mono);font-size:11px;font-weight:600}
+.bars{display:flex;align-items:flex-end;gap:3px;height:104px;margin-top:8px;padding:0 0 0 1px}
+.sbar{flex:1;min-width:2px;height:100%;display:flex;flex-direction:column;justify-content:flex-end;gap:1px;cursor:pointer;position:relative}
+.sbar i{display:block;border-radius:2px 2px 0 0;transition:height .5s cubic-bezier(.2,.8,.2,1),opacity .2s;min-height:0}
+.sbar .s-sys{background:linear-gradient(180deg,rgba(45,226,230,.95),rgba(45,226,230,.35));box-shadow:0 0 8px rgba(45,226,230,.25)}
+.sbar .s-single{background:linear-gradient(180deg,rgba(255,180,84,.95),rgba(255,180,84,.35))}
+.sbar:hover i{filter:brightness(1.3)}
+.sbar.sel i{box-shadow:0 0 0 1px rgba(255,255,255,.75),0 0 12px rgba(255,255,255,.25)}
+.bar-axis{display:flex;justify-content:space-between;margin-top:5px;font-family:var(--mono);font-size:8px;color:var(--dim)}
+.map-wrap{position:relative;height:255px;margin-top:2px;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:radial-gradient(360px 180px at 50% 40%,rgba(45,226,230,.08),transparent 70%),#070c14}
+.map-wrap canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.map-legend{position:absolute;left:10px;bottom:8px;display:flex;gap:10px;padding:4px 8px;border-radius:99px;background:rgba(5,9,15,.72);border:1px solid var(--line);font-family:var(--mono);font-size:8.5px;color:var(--muted);backdrop-filter:blur(8px);white-space:nowrap}
+.map-legend span{display:inline-flex;align-items:center;gap:4px}
+.map-legend i{width:6px;height:6px;border-radius:50%}
+.map-hud{position:absolute;right:10px;top:8px;font-family:var(--mono);font-size:8px;letter-spacing:.8px;color:var(--dim);text-align:right;line-height:1.6}
+.map-hud b{color:var(--cyan);font-weight:500}
+.matrix{display:flex;flex-direction:column;gap:4px;margin-top:6px}
+.mrow{display:flex;align-items:center;gap:7px}
+.mlabel{width:58px;flex:none;font-family:var(--mono);font-size:8.5px;color:var(--muted);white-space:nowrap}
+.mlabel b{color:var(--text);font-weight:600}
+.mcells{display:grid;grid-template-columns:repeat(var(--n,50),minmax(0,1fr));gap:2.5px;flex:1}
+.mcell{height:11px;border-radius:2.5px;background:rgba(255,255,255,.045);cursor:pointer;transition:.15s;border:1px solid transparent}
+.mcell.hit{background:rgba(45,226,230,.42);border-color:rgba(45,226,230,.25)}
+.mrow.c2 .mcell.hit{background:rgba(255,180,84,.46);border-color:rgba(255,180,84,.28)}
+.mrow.c3 .mcell.hit{background:rgba(167,139,250,.46);border-color:rgba(167,139,250,.28)}
+.mcell.sel{border-color:#fff;box-shadow:0 0 10px rgba(255,255,255,.5);transform:scaleY(1.25)}
+.mrow.active .mcell.hit{box-shadow:0 0 7px rgba(45,226,230,.35)}
+.maxis{display:flex;justify-content:space-between;margin:4px 0 0 65px;font-family:var(--mono);font-size:7.5px;color:var(--dim)}
+.quant-row{display:flex;align-items:center;gap:9px;margin-top:6px}
+.q-label{width:34px;flex:none;font-family:var(--mono);font-size:9px;color:var(--muted)}
+.q-track{flex:1;height:7px;border-radius:99px;background:rgba(255,255,255,.055);position:relative;overflow:visible}
+.q-fill{height:100%;border-radius:99px;background:linear-gradient(90deg,rgba(79,140,255,.75),rgba(45,226,230,.95));box-shadow:0 0 12px rgba(45,226,230,.28);transition:width .8s cubic-bezier(.2,.8,.2,1)}
+.q-thr{position:absolute;top:-4px;width:2px;height:15px;background:var(--amber);border-radius:2px;box-shadow:0 0 8px rgba(255,180,84,.7)}
+.q-val{width:62px;flex:none;text-align:right;font-family:var(--mono);font-size:10px;color:var(--text)}
+.q-val small{color:var(--dim);font-size:8px}
+.rank-item{display:flex;align-items:center;gap:9px;padding:8px 8px;border:1px solid var(--line);border-radius:10px;background:rgba(255,255,255,.018);margin-bottom:6px;cursor:pointer;transition:.18s}
+.rank-item:last-child{margin-bottom:0}
+.rank-item:hover{border-color:var(--line2);background:rgba(255,255,255,.035)}
+.rank-item.active{border-color:rgba(45,226,230,.45);background:linear-gradient(90deg,rgba(45,226,230,.08),rgba(45,226,230,.01))}
+.rank-no{font-family:var(--mono);font-size:15px;font-weight:650;color:var(--dim);width:20px;text-align:center;flex:none}
+.rank-item.active .rank-no{color:var(--cyan)}
+.rank-main{flex:1;min-width:0}
+.rank-top{display:flex;justify-content:space-between;gap:8px;align-items:baseline}
+.rank-top b{font-size:11.5px;font-weight:620;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rank-top span{font-family:var(--mono);font-size:10px;color:var(--text);flex:none}
+.rank-bar{height:3px;border-radius:99px;background:rgba(255,255,255,.06);margin:6px 0 4px;overflow:hidden}
+.rank-bar i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,var(--cyan),#9ff);transition:width .7s}
+.rank-item.c2 .rank-bar i{background:linear-gradient(90deg,var(--amber),#ffe0aa)} .rank-item.c3 .rank-bar i{background:linear-gradient(90deg,var(--violet),#e2d9ff)}
+.rank-sub{font-family:var(--mono);font-size:8.5px;color:var(--muted);display:flex;justify-content:space-between;gap:8px}
+.rank-sub em{font-style:normal;color:var(--amber)}
+.ins-item{display:flex;gap:8px;padding:7px 0;border-bottom:1px dashed rgba(130,180,230,.1);font-size:10.5px;line-height:1.65;color:#cbd9e8}
+.ins-item:last-child{border-bottom:0;padding-bottom:0}
+.ins-tag{flex:none;font-family:var(--mono);font-size:8px;letter-spacing:.4px;padding:2px 5px;border-radius:5px;border:1px solid var(--line2);color:var(--cyan);height:fit-content;margin-top:1px;white-space:nowrap}
+.ins-tag.warn{color:var(--amber);border-color:rgba(255,180,84,.35);background:rgba(255,180,84,.06)}
+.ins-tag.violet{color:var(--violet);border-color:rgba(167,139,250,.35);background:rgba(167,139,250,.05)}
+.ins-item b{color:var(--text);font-weight:620}
+.reg-metrics{display:grid;grid-template-columns:1fr 1fr 1fr;gap:7px;margin-top:6px}
+.reg-m{text-align:center;border:1px solid var(--line);border-radius:8px;padding:6px 4px;background:rgba(255,255,255,.018)}
+.reg-m b{display:block;font-family:var(--mono);font-size:12px;font-weight:620}
+.reg-m span{font-family:var(--mono);font-size:7.5px;color:var(--dim);letter-spacing:.4px}
+#reg-spark{width:100%;height:48px;display:block;margin-top:7px}
+.focus-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.focus-head b{font-family:var(--mono);font-size:14px;font-weight:650}
+.focus-meta{font-family:var(--mono);font-size:8.5px;color:var(--muted);margin-top:2px;line-height:1.6}
+.focus-list{margin-top:7px}
+.focus-row{display:flex;align-items:center;gap:7px;padding:4px 0;font-size:10.5px;border-bottom:1px dashed rgba(130,180,230,.08)}
+.focus-row:last-child{border-bottom:0}
+.focus-row i{width:6px;height:6px;border-radius:50%;flex:none}
+.focus-row span{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--muted)}
+.focus-row b{font-family:var(--mono);font-size:9px;color:var(--text);font-weight:500;flex:none}
+@media (max-width:1440px){body.an main{padding:9px 11px 11px}.kpis{gap:7px}.kpi{padding:8px 9px}.kpi .kv2{font-size:19px}.an-grid{grid-template-columns:300px minmax(0,1fr) 322px;gap:9px}.col{gap:9px}}
+</style>
+</head>
+<body class="an">
+<header class="topbar">
+  <div class="brand">
+    <img class="vg" src="/static/logo.svg" alt="V-GENERATION">
+    <span class="sep"></span>
+    <div>
+      <h1>缺陷分析 <span class="accent">DEFECT ANALYTICS</span></h1>
+      <p>V-GENERATION · Cloud FAI Scout · 缺陷情报</p>
+    </div>
+  </div>
+  <div class="meta">
+    <span class="pill"><i class="live"></i> ANALYTICS ENGINE ONLINE</span>
+    <span class="pill" id="dataset-pill">LOADING DATASET…</span>
+    <span class="pill mono" id="clock">--:--:--</span>
+  </div>
+</header>
+<main>
+  <section class="kpis" id="kpis"></section>
+  <div class="an-grid">
+    <section class="col">
+      <div class="panel">
+        <div class="phead"><div><div class="eyebrow">01 / SUPPORT</div><h2>候选支持度</h2></div><span class="badge cyan">3 CANDIDATES</span></div>
+        <div class="rings" id="support-rings"></div>
+        <div class="micro" style="margin-top:7px">点击候选卡 · 联动全部图表</div>
+      </div>
+      <div class="panel">
+        <div class="phead"><div><div class="eyebrow">02 / DEFECT MIX</div><h2>异常簇构成</h2></div><span class="badge" id="mix-total">—</span></div>
+        <div class="mix">
+          <div class="donut" id="mix-donut"><div class="donut-c"><b id="mix-center">—</b><small>CLUSTERS</small></div></div>
+          <div class="legend" id="mix-legend"></div>
+        </div>
+      </div>
+      <div class="panel">
+        <div class="phead"><div><div class="eyebrow">03 / LOAD</div><h2>单样本异常负荷</h2></div><span class="badge amber" id="load-avg">—</span></div>
+        <div class="bars" id="sample-bars"></div>
+        <div class="bar-axis" id="bar-axis"></div>
+        <div class="micro">青色 = 系统候选簇 · 琥珀 = 单件异常 · 点击聚焦</div>
+      </div>
+    </section>
+    <section class="col">
+      <div class="panel">
+        <div class="phead"><div><div class="eyebrow">04 / SPATIAL</div><h2>缺陷空间分布</h2></div><div class="micro">TOP-DOWN · CAD DISPLAY FRAME</div></div>
+        <div class="map-wrap">
+          <canvas id="map"></canvas>
+          <div class="map-legend"><span><i style="background:#2de2e6"></i>Golden</span><span><i style="background:#ffb454"></i>异常簇中心</span><span><i style="background:#a78bfa"></i>候选</span><span><i style="background:#ff5d73"></i>FAI3</span></div>
+          <div class="map-hud">SCAN <b id="map-scan">RUNNING</b><br><span id="map-focus">ALL CANDIDATES</span></div>
+        </div>
+      </div>
+      <div class="panel">
+        <div class="phead"><div><div class="eyebrow">05 / HIT MATRIX</div><h2>样本 × 候选命中矩阵</h2></div><div class="micro">点击样本 · 聚焦</div></div>
+        <div class="matrix" id="matrix"></div>
+        <div class="maxis" id="matrix-axis"></div>
+      </div>
+      <div class="panel">
+        <div class="phead"><div><div class="eyebrow">06 / RESIDUALS</div><h2>残差分位</h2></div><div class="micro">|residual| mm · 全样本</div></div>
+        <div id="quant"></div>
+        <div class="micro" style="margin-top:7px">检测阈值 <b class="amber">0.09 mm</b> · P90 已贴近阈值；P95 以上进入候选支持区</div>
+      </div>
+    </section>
+    <aside class="col">
+      <div class="panel">
+        <div class="phead"><div><div class="eyebrow">07 / RANKING</div><h2>候选优先级</h2></div><span class="badge amber">待评审</span></div>
+        <div id="rank-list"></div>
+        <div class="note" style="margin-top:8px">排序依据：支持度 → 覆盖缺口 → 峰值残差；仅作评审优先级，不代表已批准 FAI。</div>
+      </div>
+      <div class="panel">
+        <div class="phead"><div><div class="eyebrow">08 / INSIGHTS</div><h2>分析结论</h2></div><span class="badge violet" id="ins-count">—</span></div>
+        <div id="insights"></div>
+      </div>
+      <div class="panel">
+        <div class="phead"><div><div class="eyebrow">09 / REGISTRATION</div><h2>配准质量</h2></div><span class="badge" id="reg-count">—</span></div>
+        <div class="reg-metrics" id="reg-metrics"></div>
+        <canvas id="reg-spark"></canvas>
+      </div>
+      <div class="panel">
+        <div class="phead"><div><div class="eyebrow">10 / FOCUS</div><h2>样本聚焦</h2></div></div>
+        <div id="sample-focus"></div>
+      </div>
+      <div class="note">开发演示数据：CAD 派生假点云 + 合成位姿/缺陷；候选为 AI / 启发式建议，不是已批准 FAI，不写入正式 MSOP、控制计划或检测程序。</div>
+    </aside>
+  </div>
+</main>
+<script src="/static/analyze.js"></script>
+</body>
+</html>

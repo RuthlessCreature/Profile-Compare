@@ -1,0 +1,217 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>i追溯 · 缺陷追溯 · Cloud FAI Scout</title>
+<link rel="icon" href="/static/logo.svg">
+<link rel="stylesheet" href="/static/insight.css">
+<style>
+body.trace main{grid-template-columns:300px minmax(0,1fr) 366px}
+.left .panel,.right .panel{padding:13px 14px}
+.hero{display:flex;align-items:flex-end;justify-content:space-between;gap:14px;padding:4px 4px 2px}
+.hero-title{font-size:23px;line-height:1.15;margin:0;letter-spacing:.2px;font-weight:640}
+.hero-title em{font-style:normal;color:var(--cyan);text-shadow:0 0 26px rgba(45,226,230,.35)}
+.hero-r{display:flex;align-items:center;gap:8px;flex:none}
+.status-chip{display:inline-flex;align-items:center;gap:6px;padding:6px 10px;border-radius:999px;border:1px solid rgba(255,180,84,.38);background:rgba(255,180,84,.08);color:var(--amber);font-family:var(--mono);font-size:9.5px;letter-spacing:.5px}
+
+.cand-card{position:relative;border:1px solid var(--line);border-radius:12px;padding:10px 11px;margin-bottom:8px;background:rgba(255,255,255,.018);transition:.2s;cursor:pointer;overflow:hidden}
+.cand-card:last-child{margin-bottom:0}
+.cand-card:hover{border-color:var(--line2);background:rgba(255,255,255,.035)}
+.cand-card.active{border-color:rgba(45,226,230,.5);background:linear-gradient(110deg,rgba(45,226,230,.09),rgba(45,226,230,.015));box-shadow:0 0 0 1px rgba(45,226,230,.12),0 12px 30px rgba(0,0,0,.25)}
+.cand-card.active.c2{border-color:rgba(255,180,84,.55);background:linear-gradient(110deg,rgba(255,180,84,.1),rgba(255,180,84,.015))}
+.cand-card.active.c3{border-color:rgba(167,139,250,.55);background:linear-gradient(110deg,rgba(167,139,250,.1),rgba(167,139,250,.015))}
+.cand-top{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.cand-id{font-family:var(--mono);font-size:10px;letter-spacing:.7px;color:var(--muted)}
+.cand-name{font-size:12.5px;font-weight:620;margin:3px 0 7px}
+.cand-bar{height:4px;border-radius:99px;background:rgba(255,255,255,.06);overflow:hidden}
+.cand-bar i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,var(--cyan),#8ef);box-shadow:0 0 10px rgba(45,226,230,.5)}
+.cand-card.c2 .cand-bar i{background:linear-gradient(90deg,var(--amber),#ffd18a);box-shadow:0 0 10px rgba(255,180,84,.45)}
+.cand-card.c3 .cand-bar i{background:linear-gradient(90deg,var(--violet),#d5c8ff);box-shadow:0 0 10px rgba(167,139,250,.45)}
+.cand-foot{display:flex;justify-content:space-between;margin-top:6px;font-family:var(--mono);font-size:9.5px;color:var(--dim)}
+.cand-foot b{color:var(--text);font-weight:600}
+.sample-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;overflow-y:auto;padding-right:2px;margin-top:8px}
+.sample-chip{font-family:var(--mono);font-size:9px;padding:5px 2px;text-align:center;border-radius:6px;border:1px solid var(--line);color:var(--dim);background:rgba(255,255,255,.018);transition:.15s;white-space:nowrap}
+.sample-chip:hover{border-color:var(--line2);color:var(--text)}
+.sample-chip.hit{color:var(--text);border-color:rgba(45,226,230,.28);background:rgba(45,226,230,.06)}
+.sample-chip.sel{color:#031014;background:linear-gradient(180deg,#5ff3f5,#22d4d8);border-color:transparent;font-weight:700;box-shadow:0 0 16px rgba(45,226,230,.35)}
+
+.map-panel{position:relative;height:330px;padding:0;background:radial-gradient(600px 300px at 50% 20%,rgba(45,226,230,.08),transparent 65%),linear-gradient(180deg,rgba(8,13,22,.95),rgba(5,8,14,.98));flex:none}
+.map-panel canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.hud{position:absolute;font-family:var(--mono);font-size:8.5px;letter-spacing:1.1px;color:var(--dim);pointer-events:none}
+.hud.tl{left:13px;top:11px}.hud.tr{right:13px;top:11px;text-align:right}.hud.bl{left:13px;bottom:11px}.hud.br{right:13px;bottom:11px;text-align:right}
+.map-legend{position:absolute;left:50%;bottom:10px;transform:translateX(-50%);display:flex;gap:12px;align-items:center;padding:5px 12px;border-radius:99px;background:rgba(5,9,15,.72);border:1px solid var(--line);backdrop-filter:blur(10px);font-family:var(--mono);font-size:9px;color:var(--muted);white-space:nowrap}
+.map-legend span{display:inline-flex;align-items:center;gap:5px}
+.lg-dot{width:7px;height:7px;border-radius:50%;display:inline-block}
+.map-corner{position:absolute;width:16px;height:16px;border:1px solid rgba(45,226,230,.5);pointer-events:none}
+.map-corner.a{left:9px;top:9px;border-right:0;border-bottom:0}.map-corner.b{right:9px;top:9px;border-left:0;border-bottom:0}.map-corner.c{left:9px;bottom:9px;border-right:0;border-top:0}.map-corner.d{right:9px;bottom:9px;border-left:0;border-top:0}
+
+.chain-panel{padding:12px 14px 14px;flex:none}
+.chain{display:flex;align-items:stretch;gap:0;margin-top:9px}
+.chain-node{flex:1;min-width:0;border:1px solid var(--line);border-radius:10px;padding:8px 9px;background:rgba(255,255,255,.02);position:relative;transition:.2s}
+.chain-node.on{border-color:rgba(45,226,230,.42);background:linear-gradient(180deg,rgba(45,226,230,.08),rgba(45,226,230,.02));box-shadow:0 0 22px rgba(45,226,230,.08)}
+.chain-node.warn{border-color:rgba(255,180,84,.35);background:rgba(255,180,84,.045)}
+.chain-node .cn-k{font-family:var(--mono);font-size:8px;letter-spacing:.9px;color:var(--dim);margin-bottom:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.chain-node .cn-v{font-size:10.5px;font-weight:620;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.chain-node .cn-s{font-family:var(--mono);font-size:8.5px;color:var(--muted);margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.chain-arrow{width:24px;flex:none;display:flex;align-items:center;justify-content:center;color:rgba(45,226,230,.55);font-size:13px}
+.chain-arrow i{display:block;width:100%;height:1px;background:linear-gradient(90deg,rgba(45,226,230,.15),rgba(45,226,230,.7));position:relative;animation:flow 2s linear infinite}
+.chain-arrow i::after{content:"";position:absolute;right:0;top:-2px;width:5px;height:5px;border-top:1px solid var(--cyan);border-right:1px solid var(--cyan);transform:rotate(45deg)}
+@keyframes flow{0%{opacity:.35}50%{opacity:1}100%{opacity:.35}}
+
+.strip-panel{padding:12px 14px 13px;flex:none}
+.strip-row{display:flex;align-items:center;gap:8px;margin-top:6px}
+.strip-label{width:64px;flex:none;font-family:var(--mono);font-size:8.5px;color:var(--muted);white-space:nowrap}
+.strip-label b{color:var(--text);font-weight:600}
+.strip-cells{display:grid;grid-template-columns:repeat(var(--n,50),minmax(0,1fr));gap:3px;flex:1}
+.strip-cell{height:11px;border-radius:2.5px;background:rgba(255,255,255,.045);border:1px solid transparent;transition:.15s;cursor:pointer}
+.strip-cell.hit{background:rgba(45,226,230,.42);border-color:rgba(45,226,230,.28)}
+.strip-row.c2 .strip-cell.hit{background:rgba(255,180,84,.46);border-color:rgba(255,180,84,.3)}
+.strip-row.c3 .strip-cell.hit{background:rgba(167,139,250,.46);border-color:rgba(167,139,250,.3)}
+.strip-cell.sel{border-color:#fff;box-shadow:0 0 10px rgba(255,255,255,.45);transform:scaleY(1.25)}
+.strip-row.active .strip-cell.hit{box-shadow:0 0 8px rgba(45,226,230,.3)}
+.strip-axis{display:flex;justify-content:space-between;margin:5px 0 0 72px;font-family:var(--mono);font-size:8px;color:var(--dim)}
+
+.target-head{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
+.target-title{font-size:19px;margin:0;font-weight:650;line-height:1.2}
+.support-row{display:flex;align-items:center;gap:16px;margin-top:12px}
+.ring{width:102px;height:102px;border-radius:50%;position:relative;flex:none;display:grid;place-items:center;background:conic-gradient(var(--cyan) 0%,rgba(255,255,255,.07) 0);box-shadow:0 0 34px rgba(45,226,230,.14)}
+.ring::before{content:"";position:absolute;inset:9px;border-radius:50%;background:#0a111b;box-shadow:inset 0 0 18px rgba(0,0,0,.6)}
+.ring .rv{position:relative;z-index:1;text-align:center;line-height:1}
+.ring .rv b{font-size:27px;font-weight:680;letter-spacing:-1px;font-family:var(--mono)}
+.ring .rv small{display:block;font-family:var(--mono);font-size:7.5px;letter-spacing:1.4px;color:var(--dim);margin-top:4px}
+.support-meta{min-width:0;flex:1}
+.support-meta .sm-k{font-family:var(--mono);font-size:8.5px;letter-spacing:1px;color:var(--dim)}
+.support-meta .sm-v{font-size:21px;font-weight:650;margin:2px 0 3px}
+.support-meta .sm-s{font-size:10px;color:var(--muted);line-height:1.5}
+.metrics{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
+.metric{border:1px solid var(--line);border-radius:10px;padding:8px 9px;background:rgba(255,255,255,.018)}
+.metric .mk{font-family:var(--mono);font-size:8px;letter-spacing:.8px;color:var(--dim);text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.metric .mv{font-family:var(--mono);font-size:14px;font-weight:620;margin-top:3px;white-space:nowrap}
+.metric .mv small{font-size:9px;color:var(--muted);font-weight:400}
+.cover-card{margin-top:10px;border:1px solid rgba(255,180,84,.28);background:rgba(255,180,84,.045);border-radius:10px;padding:9px 10px}
+.cover-card.ok{border-color:rgba(110,247,176,.28);background:rgba(110,247,176,.04)}
+.cover-line{display:flex;align-items:baseline;justify-content:space-between;gap:8px;font-size:11px}
+.cover-line b{font-family:var(--mono);font-size:12px}
+.cover-bar{height:5px;border-radius:99px;background:rgba(255,255,255,.06);margin:8px 0 5px;position:relative;overflow:visible}
+.cover-bar i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,rgba(255,180,84,.7),rgba(255,180,84,.95))}
+.cover-bar em{position:absolute;top:-3px;width:2px;height:11px;background:#fff;border-radius:2px;box-shadow:0 0 8px rgba(255,255,255,.7)}
+.cover-note{font-size:9.5px;line-height:1.5;color:var(--muted);margin-top:4px}
+.section-k{font-family:var(--mono);font-size:8.5px;letter-spacing:1.2px;color:var(--dim);text-transform:uppercase;margin:12px 0 6px}
+.anom-item{display:flex;align-items:center;gap:8px;padding:6px 8px;border-radius:8px;border:1px solid var(--line);background:rgba(255,255,255,.018);margin-bottom:5px;font-size:10.5px;transition:.15s}
+.anom-item:hover{border-color:var(--line2);background:rgba(255,255,255,.035)}
+.anom-item .ai{width:7px;height:7px;border-radius:50%;flex:none}
+.anom-item .an{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.anom-item .av{font-family:var(--mono);font-size:9px;color:var(--muted);flex:none}
+.verdict{font-size:11px;line-height:1.7;color:#d5e3f0}
+.verdict b{color:var(--amber)}
+.v-badges{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.v-badge{font-family:var(--mono);font-size:8.5px;letter-spacing:.5px;padding:4px 7px;border-radius:6px;border:1px solid var(--line);color:var(--muted)}
+.v-badge.warn{border-color:rgba(255,180,84,.35);color:var(--amber);background:rgba(255,180,84,.06)}
+.v-badge.ok{border-color:rgba(110,247,176,.3);color:var(--green);background:rgba(110,247,176,.05)}
+.scanline{position:absolute;left:0;right:0;height:1px;top:0;background:linear-gradient(90deg,transparent,rgba(45,226,230,.55),transparent);opacity:.6;animation:scan 5s linear infinite;pointer-events:none}
+@keyframes scan{0%{top:8%}50%{top:88%}100%{top:8%}}
+@media (max-width:1400px){body.trace main{grid-template-columns:270px minmax(0,1fr) 336px}.hero-title{font-size:20px}.strip-cells{gap:2px}}
+</style>
+</head>
+<body class="trace">
+<header class="topbar">
+  <div class="brand">
+    <img class="vg" src="/static/logo.svg" alt="V-GENERATION">
+    <span class="sep"></span>
+    <div>
+      <h1>i追溯 <span class="accent">DEFECT TRACE</span></h1>
+      <p>V-GENERATION · Cloud FAI Scout · 缺陷溯源</p>
+    </div>
+  </div>
+  <div class="meta">
+    <span class="pill"><i class="live"></i> TRACE ENGINE ONLINE</span>
+    <span class="pill" id="dataset-pill">LOADING DATASET…</span>
+    <span class="pill mono" id="clock">--:--:--</span>
+  </div>
+</header>
+<main>
+  <aside class="col left">
+    <section class="panel">
+      <div class="phead"><div><div class="eyebrow">01 / CANDIDATES</div><h2>系统候选</h2></div><span class="badge cyan" id="cand-count">—</span></div>
+      <div id="cand-list"></div>
+    </section>
+    <section class="panel">
+      <div class="phead"><div><div class="eyebrow">02 / SAMPLE POOL</div><h2>样本追溯</h2></div><span class="badge" id="occ-count">—</span></div>
+      <div class="micro">点击样本 · 切换追溯对象</div>
+      <div class="sample-grid" id="sample-list"></div>
+    </section>
+  </aside>
+
+  <section class="col center">
+    <div class="hero">
+      <div><div class="eyebrow">EVIDENCE CHAIN / 证据链</div><h2 class="hero-title">一个异常，<em>追到</em>一条新增测量项</h2></div>
+      <div class="hero-r"><span class="pill mono" id="trace-id">TRACE</span><span class="status-chip"><i class="dot"></i>候选 · 待评审</span></div>
+    </div>
+    <section class="panel map-panel">
+      <canvas id="cloud"></canvas>
+      <div class="map-corner a"></div><div class="map-corner b"></div><div class="map-corner c"></div><div class="map-corner d"></div>
+      <div class="hud tl">POINT CLOUD / REGISTERED SAMPLE<br><span id="map-dataset">—</span></div>
+      <div class="hud tr">TRACE VIEW · 3D PROJECTION<br><span class="cyan" id="map-focus">—</span></div>
+      <div class="hud bl">GOLDEN · SAMPLE · ANOMALY · FAI REF</div>
+      <div class="hud br" id="map-counts">—</div>
+      <div class="map-legend">
+        <span><i class="lg-dot" style="background:#2de2e6"></i>Golden</span>
+        <span><i class="lg-dot" style="background:#ffb454"></i>残差 / 异常</span>
+        <span><i class="lg-dot" style="background:#a78bfa"></i>系统候选</span>
+        <span><i class="lg-dot" style="background:#ff5d73"></i>FAI3 参考点</span>
+      </div>
+      <div class="scanline"></div>
+    </section>
+    <section class="panel chain-panel">
+      <div class="eyebrow">TRACE CHAIN / 从样本到候选</div>
+      <div class="chain" id="chain"></div>
+    </section>
+    <section class="panel strip-panel">
+      <div class="phead"><div><div class="eyebrow">OCCURRENCE STRIP</div><h2>候选命中带</h2></div><div class="micro">点击任意样本 · 切换当前追溯</div></div>
+      <div id="strip"></div>
+      <div class="strip-axis" id="strip-axis"></div>
+    </section>
+  </section>
+
+  <aside class="col right">
+    <section class="panel">
+      <div class="phead"><div><div class="eyebrow">03 / TRACE TARGET</div><h2 class="target-title" id="target-title">—</h2></div><span class="badge amber" id="target-kind">—</span></div>
+      <div class="support-row">
+        <div class="ring" id="support-ring"><div class="rv"><b id="support-num">—</b><small>SUPPORT</small></div></div>
+        <div class="support-meta">
+          <div class="sm-k">SYSTEMATIC CANDIDATE</div>
+          <div class="sm-v" id="occ-big">—</div>
+          <div class="sm-s" id="occ-sub">—</div>
+        </div>
+      </div>
+      <div class="metrics" id="metrics"></div>
+      <div class="section-k">FAI COVERAGE / 现有覆盖判断</div>
+      <div class="cover-card" id="cover-card">
+        <div class="cover-line"><span id="cover-label">—</span><b id="cover-dist">—</b></div>
+        <div class="cover-bar"><i id="cover-fill"></i><em id="cover-mark"></em></div>
+        <div class="cover-note" id="cover-note">—</div>
+      </div>
+      <div class="section-k">SUGGESTED MEASUREMENT / 建议</div>
+      <div class="kv"><span>建议管控</span><b id="sug-control">—</b></div>
+      <div class="kv"><span>建议 MSOP</span><b id="sug-msop">—</b></div>
+      <div class="kv"><span>证据点</span><b id="sug-points">—</b></div>
+      <div class="note" id="target-note" style="margin-top:9px">—</div>
+    </section>
+    <section class="panel">
+      <div class="phead"><div><div class="eyebrow">SAMPLE UNDER TRACE</div><h2 id="sample-title">—</h2></div><span class="badge" id="sample-badge">—</span></div>
+      <div class="metrics" id="sample-metrics"></div>
+      <div class="section-k">ANOMALY CLUSTERS / 异常簇</div>
+      <div id="sample-anoms"></div>
+    </section>
+    <section class="panel">
+      <div class="phead"><div><div class="eyebrow">TRACE VERDICT</div><h2>追溯结论</h2></div></div>
+      <div class="verdict" id="verdict">—</div>
+      <div class="v-badges" id="verdict-badges"></div>
+      <div class="note" style="margin-top:10px">候选测量项仅作为 AI / 启发式建议供工程评审，不是已批准 FAI，不自动写入正式 MSOP、控制计划或检测程序。</div>
+    </section>
+  </aside>
+</main>
+<script src="/static/trace.js"></script>
+</body>
+</html>
